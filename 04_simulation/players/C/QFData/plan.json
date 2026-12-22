@@ -1,0 +1,8 @@
+{
+  "stage": "C",
+  "scenario": "FAST_R99_dedicated_night",
+  "bestStep": 0,
+  "pickers": 12,
+  "peakDay": 110,
+  "cost": 351894.51666666666
+}

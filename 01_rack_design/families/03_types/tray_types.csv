@@ -1,0 +1,4 @@
+tray_type,columns,rows,cells_per_tray,cell_x_clear_mm,cell_y_clear_mm,clear_height_mm,rack_pitch_mm,sku_count,ambient_peak_trays,chilled_peak_trays,frozen_peak_trays
+A,3,3,9,190,124,260,290,1292,828,237,76
+B,2,2,4,288,188,300,330,653,732,265,184
+C,2,1,2,288,380,310,340,55,182,0,0

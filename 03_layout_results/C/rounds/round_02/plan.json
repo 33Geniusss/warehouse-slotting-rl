@@ -1,0 +1,77 @@
+{
+  "fleet": 12,
+  "round": 2,
+  "parent_cost": 357171.75333333336,
+  "candidates": [
+    {
+      "candidate": "0_incumbent",
+      "family": "incumbent",
+      "rack_ids": []
+    },
+    {
+      "candidate": "1_travel",
+      "family": "travel",
+      "rack_ids": [
+        63,
+        320
+      ]
+    },
+    {
+      "candidate": "2_travel",
+      "family": "travel",
+      "rack_ids": [
+        63,
+        240
+      ]
+    },
+    {
+      "candidate": "3_travel",
+      "family": "travel",
+      "rack_ids": [
+        61,
+        240
+      ]
+    },
+    {
+      "candidate": "4_peak",
+      "family": "peak",
+      "rack_ids": [
+        43,
+        80
+      ]
+    },
+    {
+      "candidate": "5_peak",
+      "family": "peak",
+      "rack_ids": [
+        63,
+        80
+      ]
+    },
+    {
+      "candidate": "6_repack",
+      "family": "repack",
+      "rack_ids": [
+        22,
+        278
+      ]
+    },
+    {
+      "candidate": "7_repack",
+      "family": "repack",
+      "rack_ids": [
+        22,
+        296
+      ]
+    },
+    {
+      "candidate": "8_cycle",
+      "family": "cycle",
+      "rack_ids": [
+        761,
+        606,
+        682
+      ]
+    }
+  ]
+}

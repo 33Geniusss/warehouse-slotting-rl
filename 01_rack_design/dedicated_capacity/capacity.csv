@@ -1,0 +1,14 @@
+zone,type,dedicated_cells,cells_per_cabinet,cabinets,installed_cells
+Ambient,A,12509,160,79,12640
+Ambient,B,8420,56,151,8456
+Ambient,C,3143,36,88,3168
+Ambient,D,4072,24,170,4080
+Ambient,E,1105,12,93,1116
+Chilled,A,1172,160,8,1280
+Chilled,B,4823,56,87,4872
+Chilled,C,1097,36,31,1116
+Chilled,D,1418,24,60,1440
+Frozen,A,311,160,2,320
+Frozen,B,1849,56,34,1904
+Frozen,C,1031,36,29,1044
+Frozen,D,974,24,41,984

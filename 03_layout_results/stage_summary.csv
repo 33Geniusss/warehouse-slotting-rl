@@ -1,0 +1,4 @@
+stage,rounds,inner_updates,days,completed_orders,annual_cost,late5,late_deadline,winner
+A,10,9000,365,127148,432041.3,564,0,8_cycle
+B,10,9000,365,127148,395434.64,282,0,3_travel
+C,10,9000,365,127148,351894.52,80,0,3_travel

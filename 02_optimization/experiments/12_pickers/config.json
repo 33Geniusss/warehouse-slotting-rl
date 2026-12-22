@@ -1,0 +1,19 @@
+{
+  "steps": 1000,
+  "workers": 64,
+  "layouts": 8,
+  "days": 365,
+  "device": "cpu",
+  "seed": 6202,
+  "sigma": 0.4,
+  "adam_lr": 0.035,
+  "feature_scales": [
+    2212.8274999999994,
+    10.0,
+    6.873972602739727
+  ],
+  "daytime_only": true,
+  "charging": true,
+  "pick_robots": 12,
+  "bagging_stations": 2
+}

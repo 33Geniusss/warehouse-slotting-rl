@@ -1,0 +1,369 @@
+% !TeX program = xelatex
+\documentclass[a4paper,10pt]{article}
+\usepackage{tabularx,array}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,graphicx}
+\usepackage[section]{placeins}
+\raggedbottom
+\renewcommand{\topfraction}{.90}
+\renewcommand{\bottomfraction}{.80}
+\renewcommand{\textfraction}{.08}
+\renewcommand{\floatpagefraction}{.75}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{report/}{./}{04_simulation/replenishment/}{../04_simulation/replenishment/}}
+
+\title{Designing and Testing an Automated Warehouse for QF}
+\author{ISYE 6202 \quad Team WZ\\[3pt]
+  \normalsize Yiyun Zhang \qquad Jiaqi Wu}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{How many cabinets do we need?}
+We designed a warehouse with one handoff point for 2,000 products (SKUs). We used a year of orders and deliveries from the \texttt{FAST\_R99} case in Casework 2. Each unit had a fixed storage cell. We tested three floor plans on the same orders to see how cabinet and product positions affected robot travel and order times.
+
+\subsection{Choosing the tray types}
+We compared sets of up to $K$ tray types in two steps. First, we used stock targets from 112 planning days to find the set with the smallest tray-slot volume. Then we used 365 days of opening stock to count the cabinets for that set (Table~\ref{tab:families}).
+
+\paragraph{Which products fit?}
+Each $600\times400$ mm tray has $580\times380$ mm of usable space. A type $t$ tray has $c_t$ columns, $r_t$ rows and 4 mm dividers. Its cells have the following inside width and depth (mm).
+\[
+  \left\lfloor\frac{580-4(c_t-1)}{c_t}\right\rfloor,\qquad
+  \left\lfloor\frac{380-4(r_t-1)}{r_t}\right\rfloor .
+\]
+We tested cell heights $h_t$ in 10 mm steps. Items stand upright and can turn $90^\circ$ on their base. We allowed 10 mm of extra room in each dimension. We found 2,752 grids that fit at least one SKU. A tray has $g_t=c_t r_t$ cells. With 30 mm above each cell, the level spacing is $p_t=h_t+30$ mm. One tray slot uses $v_t=600\times400\times p_t$ mm$^3$.
+
+\paragraph{How much space does a set of trays use?}
+Let $S$ be a set of up to $K$ tray types. Each SKU must fit at least one type. If several fit, we choose the smallest volume per cell, $v_t/g_t$. Let $I_{zt}(S)$ be the SKUs assigned to type $t$ in zone $z$, and $a_{id}$ the stock target for SKU $i$ on day $d$. We need $P_{zt}$ tray slots for this group. Their volumes add up to $V(S)$ across all groups.
+\[
+ P_{zt}=\max_{d=1,\ldots,112}
+   \left\lceil\frac{\sum_{i\in I_{zt}(S)} a_{id}}{g_t}\right\rceil,
+ \qquad V(S)=\sum_z\sum_{t\in S} P_{zt}\,v_t .
+\]
+SKUs can share a tray if their grid and zone match. We add their stock for each day, round up to whole trays and keep the highest daily count for each group. We first swap types to find a set that fits every SKU. A lower bound lets us skip sets that cannot beat the best volume so far. For five types, only five sets needed a full 112-day check. The lowest volume was $147.7128$ m$^3$.
+
+\begin{table}[htbp]
+  \centering
+\caption{Tray space and cabinet count for each number of tray types}\label{tab:families}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{l*{10}{r}}
+    \hline
+Types & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 \\
+    \hline
+Volume (m$^3$) & 625.8 & 274.3 & 187.8 & 161.5 & 147.7 & 139.3 & 133.9 & 129.3 & 126.0 & 123.2 \\
+Cabinets & 3,496 & 1,620 & 1,092 & 968 & 873 & 826 & 785 & 760 & 746 & 732 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+A fifth tray type saves 95 cabinets. A sixth saves another 47. We chose five to balance the space saved against the number of tray designs we would need to build.
+
+\subsection{Counting cabinets for year-round storage}
+Each SKU keeps its own cells all year. To fit all stock before opening, we reserve $q_i=\max_{d=1,\ldots,365} b_{id}$ cells for SKU $i$, where $b_{id}$ is its opening stock on day $d$. We then add these peak counts by zone and tray type.
+
+Each 2,130 mm cabinet holds one tray per level. The spacing $p_t$ sets the number of levels $L_t$. Each cabinet holds $C_t$ units. We divide the required cells by $C_t$ and round up to get the cabinet count $R_{zt}$.
+\[
+ L_t=\left\lfloor\frac{2{,}130}{p_t}\right\rfloor,\qquad
+ C_t=g_t L_t,\qquad
+ R_{zt}=\left\lceil\frac{\sum_{i\in I_{zt}(S)}q_i}{C_t}\right\rceil .
+\]
+Each cabinet serves one zone and one tray type, so we round up within each group. The total is $R=\sum_z\sum_{t\in S}R_{zt}$.
+
+\paragraph{An example with type B in the ambient zone.}
+Type B needs 8,420 cells in the ambient zone. With eight cells per tray and levels 290 mm apart, one cabinet holds $\lfloor 2{,}130/290\rfloor=7$ trays, or 56 units. The first 150 cabinets hold 8,400 units. The last 20 need one more cabinet. Adding 87 chilled and 34 frozen cabinets gives 272 type B cabinets (Table~\ref{tab:specs}).
+
+\begin{table}[htbp]
+  \centering
+\caption{Cell sizes and cabinet counts for the five types}\label{tab:specs}
+  \begin{tabular}{llrrrr}
+    \hline
+Type & Clear cell dimensions (mm) & Cells/tray & Pitch (mm) & Levels & Cabinets \\
+    \hline
+A & $142\times92\times180$ & 16 & 210 & 10 & 89 \\
+B & $142\times188\times260$ & 8 & 290 & 7 & 272 \\
+C & $288\times124\times280$ & 6 & 310 & 6 & 147 \\
+D & $288\times188\times300$ & 4 & 330 & 6 & 271 \\
+E & $288\times380\times310$ & 2 & 340 & 6 & 94 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+We need 581 ambient, 186 chilled and 106 frozen cabinets. The 873 cabinets have 42,420 cells. Each tray stays on its level, and each unit keeps its cell all year. This is the minimum cabinet count for these five grids and SKU assignments. Another set of five grids might use fewer cabinets.
+
+The highest stock on any morning was 27,956 units. Each SKU can peak on a different day, so reserving space for every SKU's peak takes 41,924 cells, or 13,968 more. Rounding up to whole cabinets adds the last 496 cells.
+
+We wanted a nearly square floor plan. For each aisle count, we found the shortest rows that fit all three zones. With 15 aisles, the sides differ by 0.452 m. The longest row has 31 cabinets on one side. The cabinets, lift shafts, aisles and row-end gaps cover 4,365.72 m$^2$. The handoff point, chargers and building services need extra space.
+
+\section{Cabinet design and robot selection}
+\subsection{How the cabinet moves a tray and releases items}
+The Kardex Shuttle stores trays in front of and behind a shared lift. Its Shuttle 250/500 is 2,312 to 3,074 mm deep.\footnote{\href{https://www.kardex.com/en-us/blog/vertical-lift-modules-vs-vertical-carousels}{Kardex guide to vertical lift modules} and \href{https://www.kardex.com/products/vertical-lift/kardex-shuttle}{Shuttle 250/500 specifications}.} We adapted this design. Our cabinet has one tray column with its own lift beside it. Removing the shared central shaft and rear column brings the depth to 1,310 mm. We kept the 2,130 mm height from Casework 2.
+
+We designed all five trays with the same $600\times400$ mm frame. Each has one of the five grids in Table~\ref{tab:specs}. Each cell has a bottom door. A four-sided lift frame supports the tray edges and leaves the middle open for items to drop. Guides run along the back and right walls. Trays can enter from the left or front.
+
+For picking, a pusher slides the tray from its level onto the lift frame, then pulls back. The lift lowers the tray. The aisle and shaft floors are level, so a picker can drive under the tray. Only the storage column has a raised base. The selected doors open and the items drop into the bin. For refill, the robot stays outside. Its top rollers feed a full tray onto the frame from the front. The lift takes it to its level, where it slides left into storage.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{cabinet_working_principle.png}
+\caption{How a type B cabinet works. From left to right, the level-four pusher moves a tray onto the lift, items drop through the tray floor into the picker, and the refill robot feeds a tray in from outside. We used AI to draw this figure. Some details are approximate.}
+  \label{fig:cabinet-operation}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+\caption{Features shared by all five cabinets}
+  \begin{tabular}{ll}
+    \hline
+Parameter & Design value or rule \\
+    \hline
+External width $\times$ depth $\times$ height & $2{,}008\times1{,}310\times2{,}130$ mm \\
+Clear bay width $\times$ depth & $1{,}008\times1{,}110$ mm \\
+Tray frame and usable grid area & $600\times400$ mm and $580\times380$ mm \\
+Tray construction & Single layer, one item per cell, 4 mm dividers \\
+Refill / pick handoff heights & 0.75 m / 1.20 m (simulation settings) \\
+Lift and release & 0.40 m/s average, two items per tray may drop together \\
+    \hline
+  \end{tabular}
+\end{table}
+
+At a lift height difference of 0.60 m, one item reaches the bin in 7 seconds. Two items from the same tray can drop together in that time. The full cycle takes 12 seconds, including reset. We count driving, waiting, entering and leaving the bay, and messages separately.
+
+\subsection{Picking and replenishment robots}
+We chose 12 Geek+ S20C V3.0 robots to pick orders and six Mecalux AMR 100 Box robots to refill cabinets. We added a bin to each picker in the simulation. The refill robot's 100 kg limit includes the tray.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[b]{0.46\linewidth}
+    \centering
+    \includegraphics[height=38mm]{geekplus_s20c_v3.png}\par\smallskip
+{\small Picking: Geek+ S20C V3.0}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.46\linewidth}
+    \centering
+    \includegraphics[trim=155bp 69bp 152bp 66bp,clip,height=38mm]{mecalux_amr_100_box.jpg}\par\smallskip
+{\small Replenishment: Mecalux AMR 100 Box}
+  \end{minipage}
+\caption{Photos from the manufacturers. The \href{https://www.geekplus.com/hubfs/S-series.pdf\#page=6}{Geek+ S Series specifications, p.~6} show the standard conveyor. We added the bin in the simulation. The \href{https://www.mecalux.com/warehouse-automation/autonomous-mobile-robots-amrs}{Mecalux AMR 100 Box product page} shows the load carrier on top.}
+  \label{fig:robot-products}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+\caption{Robot specifications and speeds used in the simulation}
+  \small
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\hline
+Parameter & Picking: Geek+ S20C V3.0 & Refill: Mecalux AMR 100 Box \\
+    \hline
+Length $\times$ width $\times$ height (mm) & $650\times600\times1{,}027$ & $780\times640\times750$ \\
+Rated payload & 20 kg & 100 kg \\
+Maximum / aisle speed (m/s) & 2.5 / 1.6 & 1.6 / 1.2 \\
+Battery & Lithium-ion, 51.8 V / 12.4 Ah & NMC, 51.8 V / 29 Ah \\
+Charging and runtime & Under typical conditions, a 10-minute charge gives about 1.5 hours of operation. & Charge in under 60 minutes. Runtime is 8 hours loaded or 10 hours unloaded. \\
+
+    \hline
+\end{tabularx}
+\end{table}
+
+The Geek+ guide gives the picker's specifications. Mecalux lists the refill robot's conveyor and load limit. Its size, top speed and battery data come from Table~3 of the case study.\footnote{\href{https://www.geekplus.com/hubfs/S-series.pdf}{Geek+ S Series specification, p.~6}, \href{https://www.mecalux.com/warehouse-automation/autonomous-mobile-robots-amrs}{Mecalux AMR 100 Box} and \href{https://karyailham.com.my/index.php/mjcsm/article/download/764/913}{Malaysian Journal on Composite Science and Manufacturing, 2025, Table~3}.}
+
+A picker can visit several cabinets for one order before returning to the handoff point. A refill robot carries whole trays. Staff use the tray ID to find the cells to refill.
+
+\section{Where should we put the cabinets and products?}
+We choose the cabinet positions $G$ and the cell for each unit $M$ for the whole year. For each set of cabinet positions, we search for a good product assignment. We compare the results using the same 365 days of orders, 12 pickers and daytime cost.
+
+\subsection{Choosing a tray for each unit}
+We place the copies we pick most often first. For each copy $i$, we list the trays with the right zone, grid and a free cell. From this set $\mathcal T_i$, we choose the tray with the lowest score.
+\begin{equation}
+ t_i=\arg\min_{t\in\mathcal T_i}
+ \left(w_1\frac{T_{it}}{s_1}-w_2\frac{P_{it}}{s_2}+w_3\frac{Q_{it}}{s_3}\right).
+ \label{eq:qf-slot}
+\end{equation}
+\begin{description}
+\item[Travel time $T_{it}$] We multiply this copy's annual pick count by the time for one visit to tray $t$. A visit includes the drive from the handoff point and back without traffic, plus the lift trip to the 1.20 m drop height and back at 0.40 m/s.
+\item[Items picked together $P_{it}$] We count how often this copy could drop with an item already on the tray for the same order. The pair must fit within 19 kg and 45 L. We subtract this term because one drop can serve both items.
+\item[Lift load $Q_{it}$] For each of the eight hours of the workday, we count how often we pick this copy over the year. We multiply by the cabinet's existing pick count for that hour, add all eight products and divide by 365. A high value means this copy would use a busy lift.
+\end{description}
+We set the scales $s_1,s_2,s_3$ once using an assignment with equal weights. After placing each copy, we update the free cells and cabinet load. A fixed tray order breaks ties. Within each tray, we number cells by SKU and copy order.
+
+\subsection{Annual cost calculation}
+Our C++ simulator replays 365 days for each layout and assignment $(G,M)$. It tracks picking, travel, waiting and bagging. We add the minutes the pickers are busy ($B$). We also count completed orders that take over five minutes ($N_5$) or miss their own deadlines ($N_D$). We measure cost in equivalent minutes.
+\begin{equation}
+ J(G,M)=B+10N_5+30N_D. \label{eq:qf-cost}
+\end{equation}
+An order is ready when bagging ends. Its deadline is the order time plus 30 minutes minus the expected delivery time. An order can count in both penalties. We track stockouts and night work separately. In C's best layout, pickers were busy for 351,094.52 minutes. Of the completed orders, 80 took over five minutes and all met their deadlines. The cost was $351{,}094.52+10\times80=351{,}894.52$.
+
+\subsection{How robots choose and reserve a route}
+For a stop in the same aisle, the robot drives straight to the cabinet. Between different aisles, it can use either row end. For trips to or from the handoff point at the west end of L04, it can use the west end. In both cases, the dispatcher also checks for a cross-aisle that connects the two aisles. A crossing needs empty spaces on both sides of the same column in two or more adjacent aisles.
+
+In B, a robot going from cabinet 182 (L02, column 11) to cabinet 234 (L08, column 14) can cross at the west end, the east end, column 4 or column 12. A trip from L02 to L10 has three choices because the column 12 crossing ends at L09. A route uses at most one crossing or row end.
+
+The dispatcher checks each straight move, turn and bay entry. It checks the robot's rectangular body against the cabinets and other robots' reservations. If the times overlap in the same space, the robot waits before leaving. We reserve the whole route with the earliest arrival. A longer route can win if it avoids a queue.
+
+\subsection{Training the three weights with REINFORCE}
+We fix the cabinets and train three weights. At each update, we draw eight log-weight vectors $z_k$ from a normal distribution with mean $\mu$ and fixed standard deviation $\sigma=0.4$. We take the exponential to get positive weights $w_k$. Each draw gives one product assignment. We replay the year to find its cost $J_k$ using Eq.~\eqref{eq:qf-cost}.
+\begin{equation}
+ z_k\sim\mathcal N(\mu,\sigma^2 I_3),\qquad w_k=\exp(z_k),\qquad k=1,\ldots,8 .
+\end{equation}
+We compare each draw $k$ with the other seven. Its advantage $A_k$ is the average cost of those seven minus its own cost. A positive value means the draw had a lower cost than the average of the other seven.
+\begin{equation}
+ A_k=\underbrace{\frac{1}{7}\sum_{\substack{j=1\\j\ne k}}^{8}J_j}_{\text{mean cost of the other seven}}-J_k .
+\end{equation}
+Here $p_\mu(z_k)$ is the probability density of the sampled log weights. A low-cost draw has a positive advantage. Giving it a higher density reduces its term in the loss.
+\begin{equation}
+ L(\mu)=-\frac{1}{8}\sum_{k=1}^{8}A_k\log p_\mu(z_k).
+\end{equation}
+During backpropagation, we hold the eight draws and their advantages fixed. We update only the mean $\mu$. The part of the log density that depends on $\mu$ gives the following gradient.
+\begin{equation}
+ \nabla_\mu\log p_\mu(z_k)
+ =\nabla_\mu\!\left(-\frac{\lVert z_k-\mu\rVert^2}{2\sigma^2}\right)
+ =\frac{z_k-\mu}{\sigma^2}.
+\end{equation}
+We weight each gradient by its advantage and average the eight terms.
+\begin{equation}
+ \nabla_\mu L=-\frac{1}{8\sigma^2}\sum_{k=1}^{8}A_k(z_k-\mu).
+ \label{eq:qf-gradient}
+\end{equation}
+A draw with a positive advantage pulls the mean toward $z_k$. Adam updates the mean with a learning rate of 0.035. We then draw eight new samples.
+
+For example, in A's winning layout in round ten, one draw at the first update cost 434,145.64. The other seven averaged 434,664.41, so its advantage was $+518.77$. Together, the eight draws moved $\exp(\mu)$ from $(31.341,0.229,0.065)$ to $(32.457,0.221,0.063)$.
+
+Suppose a nearby tray saves travel, but a tray farther away holds an item often bought with this one. A larger $w_1$ favors the nearby tray. A larger $w_2$ favors the shared drop. A larger $w_3$ favors the less busy lift. Every choice still has to fit the zone, grid and free space.
+
+\subsection{Testing alternative cabinet layouts}
+Each round compares the current best layout with eight new ones. We move cabinets of different types within the same zone. For pair swaps, we rank pairs by expected time savings and skip pairs already chosen.
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lcX@{}}
+\hline
+Move rule & New layouts & How we choose cabinets \\
+\hline
+Round-trip travel & 3 & Swap a far cabinet that robots visit often with a near one they rarely visit. \\
+Aisle load & 2 & Check the pick counts for each hour of each day. Favor swaps between nearby aisles that lower peak loads. \\
+Travel after moving items & 2 & Estimate how much travel we could save by putting frequently picked items closer to the handoff point. \\
+Three-way swap & 1 & Choose one cabinet from each of three types and move each to the next one's position. \\
+\hline
+\end{tabularx}
+\end{center}
+For each of the nine layouts, we test two starting assignments. We keep the last round's assignment for one and use its weights to build the other. We then run 100 weight updates per layout. We compare both starts and all sampled assignments. The lowest cost sets the cabinet positions, cells and weights for the next round. Ten rounds each for A, B and C give 27,000 updates. At each stage change, we test the previous best assignment on the new floor plan before training.
+
+
+\section{What changed from layout A to C?}
+All three layouts fit 873 cabinets in $65.848\times66.300$ m. Each two-way aisle is 1.80 m wide. Pickers turn into the lift bays from the aisle. The triangles in Figure~\ref{fig:layouts} mark the same handoff point in each layout.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{layout_comparison.png}
+\caption{Best cabinet layout in each stage, with the zones marked by temperature}\label{fig:layouts}
+\end{figure}
+
+\paragraph{A. Original 15 aisles.}
+L01--L10 are ambient, L11--L13 chilled and L14--L15 frozen. Robots change aisles at the ends of the cabinet rows.
+
+\paragraph{B. Local cross-aisles.}
+We added a crossing at column 4 from L01 to L10 and one at column 12 from L01 to L09. We moved the cabinets in the way to open spots in the same zone. We started B's search with A's best assignment.
+
+\paragraph{C. Relocated zones and crossings.}
+We moved the chilled zone to L01--L03 and the ambient zone to L04--L13. Both crossings moved with the ambient zone. We started C's search with B's best assignment.
+
+\begin{table}[htbp]
+  \centering
+\caption{Annual results for the same orders (cost in equivalent minutes)}\label{tab:results}
+  \small
+  \begin{tabular}{lrrrrr}
+    \hline
+Stage & Initial cost & Best annual cost & Picker time (h) & Over 5 min & Past deadline \\
+    \hline
+    A & 443,707.04 & 432,041.30 & 7,106.69 & 564 & 0 \\
+    B & 400,260.98 & 395,434.64 & 6,543.58 & 282 & 0 \\
+    C & 380,564.45 & 351,894.52 & 5,851.58 & 80  & 0 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+We started A with the saved 12-picker assignment. All three layouts completed 127,148 orders. From A to C, daytime cost fell by 18.55\%, and 484 fewer orders took over five minutes. These gains include changes to both the floor plan and product locations.
+
+With A's product assignment, opening the crossings and moving the cabinets in their way cut cost from 432,041.30 to 400,260.98. Ten rounds of search brought B down to 395,434.64. Moving the zones and crossings together cut cost to 380,564.45 with B's assignment. Ten more rounds brought C down to 351,894.52.
+
+\subsection{Round-by-round cost}
+In Figure~\ref{fig:roundcosts}, an open dot marks the start of a stage. In each round, the line shows the lowest cost found so far across nine layouts, from their starting assignments through 100 updates. A filled dot marks the round's best cost. Each panel has its own vertical scale.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.82\linewidth]{round_costs.png}
+\caption{Best annual cost through each round, in thousands of equivalent minutes.}\label{fig:roundcosts}
+\end{figure}
+
+C saved the most in round 1, when cost fell from 380,564.45 to 357,171.75. The next nine rounds saved another 5,277.23 equivalent minutes, bringing the cost to 351,894.52.
+
+Table~\ref{tab:inner-gains} splits each round's savings into two parts. We start with the stage's opening cost in round one and the previous winner's cost after that. First, we measure the drop to the best of the nine starting assignments. Then we measure any further drop during the 100 updates. We add each part over ten rounds.
+
+\begin{table}[htbp]
+  \centering\small
+\caption{Equivalent minutes saved across ten rounds}\label{tab:inner-gains}
+  \begin{tabular}{lrrrc}
+  \hline
+Stage & Starting assignments & Next 100 updates & Share from updates & Rounds improved \\
+  \hline
+  A & 10,950.31 & 715.43 & 6.13\% & 4/10 \\
+  B & 4,797.96 & 28.39 & 0.59\% & 1/10 \\
+  C & 26,334.39 & 2,335.55 & 8.15\% & 3/10 \\
+  \hline
+  \end{tabular}
+\end{table}
+
+In 22 of 30 rounds, the best starting assignment already matched the round's final best cost. A flat line means no layout beat the best cost so far. A single layout could still improve. Skipping training could also change which assignment enters the next round. We would need a separate run to measure that effect.
+
+\section{How the simulation works}
+\subsection{How we dispatch robots during the day}
+We use one dispatcher for all three layouts. The annual assignment gives the cabinet, level and cell for each unit. From 10:00 to 18:00, the dispatcher matches incoming orders to free robots, picks the stops and reserves time at each bay. The C++ simulator uses these trips to calculate annual cost. In Unity 2D, we can choose a day and see robot positions, battery levels, trays and filled cells.
+
+\begin{table}[htbp]
+  \centering\small
+\caption{What the dispatcher keeps track of during the day}\label{tab:dispatch-state}
+  \begin{tabular}{@{}p{.29\linewidth}p{.65\linewidth}@{}}
+    \hline
+Data structure & Role in dispatch \\
+    \hline
+Order table (\texttt{Demand}) and pending list (\texttt{Request}) &
+Each order ID gives the arrival time, unit count and last robot return. A request lists the order, tray, one or two cells, weight and volume. A cursor adds requests to the pending list as they arrive.\\
+Cabinet and tray arrays (\texttt{Rack}, \texttt{Tray}) &
+Each tray stores its cabinet, height and one bit per cell (full or empty). Each cabinet stores the next time its lift is free.\\
+Fleet (\texttt{Fleet}) and ordered stops (\texttt{Stop}) &
+We track each robot's free time, return time and battery charge. Each trip lists the cabinet, tray and cells for each stop in order.\\
+Traffic calendar (\texttt{Calendar}) and reservations (\texttt{Booking}) &
+We store moves and start times in time windows. The dispatcher checks bookings for conflicts when robots cross, pass or turn.\\
+    \hline
+  \end{tabular}
+\end{table}
+
+\paragraph{Picking an order and a robot.}
+When a robot is free and a request is waiting, we compare each order's five-minute target and delivery-based deadline. We use the earlier time for each order and serve the earliest one first. Arrival time and then order ID break ties. We use the first free robot.
+
+\paragraph{When should one robot make another stop?}
+A robot can add stops for the same order in the same zone. Each stop must be at a new cabinet for that trip. We allow up to four stops, 19 kg and 45 L per trip. For each possible stop, we compare picking the item now with sending a separate trip. We estimate robot time and when the order will be ready. We weight the robot time saved by fleet workload and the number of waiting requests, then subtract a penalty for delay. We add the stop with the highest positive gain. We repeat until we reach a limit or no stop saves enough time. Another robot can pick the remaining items in parallel.
+
+\paragraph{Handing over items and finishing an order.}
+At each stop, the robot and cabinet confirm the task. The dispatcher checks lift and route availability (Section~3.3). We record the transfer once by task ID, mark the cells empty and update the picked count. The bay is free once the robot leaves and the lift resets. For a split order, all items arrive when the last robot returns. We check the picked, delivered and missing counts. Complete orders go to the first free bagging station in the order they come together. The order is ready when bagging ends.
+
+\clearpage
+\subsection{Overnight cabinet replenishment}
+
+We start refill at 18:00. We assume the next day's Casework 2 deliveries arrive the evening before. Six robots collect trays for two staff stations. Staff take 10 seconds to check in a tray and 3 seconds for each item they add or remove. Each tray returns to its original cabinet and level. We time refill from closing, including any wait for daytime jobs. We stop when the last tray is in place and the last robot is back. We compare 364 nights because we have no delivery record for the morning after day 365.
+
+The dispatcher lists the trays to collect. One queue tracks trays arriving at the handoff point. A second tracks trays ready to return. We process each queue by time and break ties by entry order. Each tray goes to the first free station. Robots return finished trays first. On the way back to the handoff point, they can collect another tray from a different cabinet. We check the cells against the next morning's stock.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.92\linewidth]{replenishment_duration_distribution.png}
+\caption{Time needed to refill each layout after closing}\label{fig:night}
+\end{figure}
+
+All layouts use the same deliveries and expired stock. We pick the items that expire first, then use the cell assignments to find the trays that need work. The nightly averages were about 747 trays in A, 747 in B and 715 in C. The number of trays depends on how we group the items.
+
+Mean refill times were 320.9 minutes for A, 307.1 for B and 240.1 for C. The 90th percentiles were about 510.9, 474.9 and 372.5 minutes. C saved about 81 minutes per night compared with A, though some nights still took over six hours. We chose product locations using daytime cost alone. Our results cover one year of orders and deliveries. Before using this design, we would measure tray transfer and staff handling times in a real warehouse.
+
+The project files include daily results for each layout, the \texttt{FAST\_R99} supply records by SKU and three Windows replay programs.
+\end{document}

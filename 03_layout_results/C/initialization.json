@@ -1,0 +1,11 @@
+{
+  "parent": "../B/winner",
+  "parent_original_cost": 395434.64,
+  "starting_cost": 380564.4533333333,
+  "late5": 133,
+  "inherited_weights": [
+    13.162631470426923,
+    0.1928793733932841,
+    0.031967636719731816
+  ]
+}

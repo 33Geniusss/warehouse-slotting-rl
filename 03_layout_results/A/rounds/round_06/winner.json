@@ -1,0 +1,62 @@
+{
+  "candidate": "1_travel",
+  "cost": 435388.82,
+  "step": 0,
+  "sample_index": -2,
+  "results": [
+    {
+      "candidate": "0_incumbent",
+      "cost": 436170.4033333333,
+      "step": 0,
+      "sample_index": -2
+    },
+    {
+      "candidate": "1_travel",
+      "cost": 435388.82,
+      "step": 0,
+      "sample_index": -2
+    },
+    {
+      "candidate": "2_travel",
+      "cost": 435723.5733333333,
+      "step": 11,
+      "sample_index": 4
+    },
+    {
+      "candidate": "3_travel",
+      "cost": 436136.0466666667,
+      "step": 0,
+      "sample_index": -2
+    },
+    {
+      "candidate": "4_peak",
+      "cost": 437239.84,
+      "step": 87,
+      "sample_index": 4
+    },
+    {
+      "candidate": "5_peak",
+      "cost": 437054.50666666665,
+      "step": 41,
+      "sample_index": 5
+    },
+    {
+      "candidate": "6_repack",
+      "cost": 436804.61333333334,
+      "step": 0,
+      "sample_index": -1
+    },
+    {
+      "candidate": "7_repack",
+      "cost": 436761.67,
+      "step": 0,
+      "sample_index": -1
+    },
+    {
+      "candidate": "8_cycle",
+      "cost": 436383.04333333333,
+      "step": 67,
+      "sample_index": 3
+    }
+  ]
+}
